@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Корзина — QStream</title>
+  <link rel="stylesheet" href="css/custom.css">
+  <!-- здесь ваши обычные подключения стилей Wix, если нужны -->
+</head>
+<body>
+  <main class="cart-page">
+    <h1>Корзина</h1>
+
+    <div id="cart-empty" class="cart-empty" hidden>
+      <p>Корзина пуста.</p>
+      <a href="index.html">Вернуться на главную</a>
+    </div>
+
+    <table id="cart-table" class="cart-table" hidden>
+      <thead>
+        <tr>
+          <th>Товар</th>
+          <th>Цена</th>
+          <th>Количество</th>
+          <th>Сумма</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="cart-body"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" style="text-align:right;"><strong>Итого:</strong></td>
+          <td id="cart-total" colspan="2"><strong>0 ₽</strong></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div id="cart-actions" class="cart-actions" hidden>
+      <button type="button" id="btn-checkout" class="btn-checkout">Оформить заказ</button>
+    </div>
+
+    <!-- Блок оформления (скрыт до нажатия «Оформить») -->
+    <section id="checkout-block" class="checkout-block" hidden>
+      <h2>Оплата</h2>
+      <p>Отсканируйте QR-код в приложении вашего банка.<br>
+         Проверьте получателя: <strong>ООО «ЭЛПРИМ»</strong>.<br>
+         Введите сумму заказа и подтвердите оплату.</p>
+      <img src="images/qr-account.png" alt="QR-код для оплаты" class="qr-img">
+
+      <form id="order-form" class="order-form">
+        <h3>Данные для связи</h3>
+        <label>Имя *<input type="text" name="name" required></label>
+        <label>Телефон *<input type="tel" name="phone" required></label>
+        <label>Email<input type="email" name="email"></label>
+        <label>Комментарий<textarea name="comment"></textarea></label>
+        <button type="submit" class="btn-submit">Я оплатил / Отправить заказ</button>
+        <p id="order-success" class="order-success" hidden>Заказ отправлен! Мы свяжемся с вами.</p>
+      </form>
+    </section>
+  </main>
+
+  <script src="js/cart.js"></script>
+  <script>
+  (function () {
+    var WEB3FORMS_KEY = '5eec73b6-5c1f-44c2-a11f-a64bfa951a99'; // ← замените
+
+    var cart = getCart();
+    var table = document.getElementById('cart-table');
+    var empty = document.getElementById('cart-empty');
+    var body = document.getElementById('cart-body');
+    var totalEl = document.getElementById('cart-total');
+    var actions = document.getElementById('cart-actions');
+    var checkoutBlock = document.getElementById('checkout-block');
+
+    function fmt(n) { return n.toLocaleString('ru-RU') + ' ₽'; }
+
+    function render() {
+      cart = getCart();
+      body.innerHTML = '';
+      if (!cart.length) {
+        table.hidden = true; actions.hidden = true; empty.hidden = false;
+        return;
+      }
+      empty.hidden = true; table.hidden = false; actions.hidden = false;
+
+      var total = 0;
+      cart.forEach(function (item, idx) {
+        var sum = item.price * item.qty;
+        total += sum;
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + item.name + '</td>' +
+          '<td>' + (item.price ? fmt(item.price) : 'По запросу') + '</td>' +
+          '<td>' +
+            '<button type="button" data-act="dec" data-idx="' + idx + '">−</button>' +
+            '<span class="qty">' + item.qty + '</span>' +
+            '<button type="button" data-act="inc" data-idx="' + idx + '">+</button>' +
+          '</td>' +
+          '<td>' + (item.price ? fmt(sum) : '—') + '</td>' +
+          '<td><button type="button" data-act="del" data-idx="' + idx + '">✕</button></td>';
+        body.appendChild(tr);
+      });
+      totalEl.innerHTML = '<strong>' + fmt(total) + '</strong>';
+    }
+
+    body.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      var idx = parseInt(btn.dataset.idx, 10);
+      var act = btn.dataset.act;
+      var c = getCart();
+      if (act === 'inc') c[idx].qty += 1;
+      if (act === 'dec') { c[idx].qty -= 1; if (c[idx].qty <= 0) c.splice(idx, 1); }
+      if (act === 'del') c.splice(idx, 1);
+      saveCart(c);
+      render();
+    });
+
+    document.getElementById('btn-checkout').addEventListener('click', function () {
+      checkoutBlock.hidden = false;
+      checkoutBlock.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('order-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var orderLines = getCart().map(function (x) {
+        return x.name + ' × ' + x.qty + (x.price ? ' — ' + fmt(x.price * x.qty) : '');
+      }).join('\n');
+      var total = getCart().reduce(function (s, x) { return s + x.price * x.qty; }, 0);
+
+      var payload = {
+        access_key: WEB3FORMS_KEY,
+        subject: 'Новый заказ с сайта QStream',
+        name: f.name.value.trim(),
+        phone: f.phone.value.trim(),
+        email: f.email.value.trim(),
+        message:
+          'Состав заказа:\n' + orderLines + '\n\nИтого: ' + fmt(total) +
+          '\n\nКомментарий: ' + (f.comment.value.trim() || '—'),
+        botcheck: false
+      };
+
+      fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.json.success) {
+          document.getElementById('order-success').hidden = false;
+          localStorage.removeItem('qstream_cart');
+          updateCartCount();
+          setTimeout(function () {
+            document.getElementById('order-success').hidden = true;
+            checkoutBlock.hidden = true;
+            render();
+          }, 4000);
+        } else {
+          alert((res.json && res.json.message) || 'Не удалось отправить заказ.');
+        }
+      })
+      .catch(function () { alert('Ошибка сети. Попробуйте позже.'); });
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>

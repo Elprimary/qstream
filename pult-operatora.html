@@ -352,6 +352,20 @@
 :root, body {
   --wix-ads-height: 0px !important;
 }
+
+
+.btn-add-to-cart {
+  display: inline-block;
+  padding: 10px 20px;
+  background: #606060;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+  font: 15px/1.4 'din-next-w01-light', Arial, sans-serif;
+  transition: background .2s;
+}
+.btn-add-to-cart:hover { background: #404040; }
+.btn-add-to-cart:disabled { opacity: .7; cursor: default; }
 </style>
 
 
@@ -502,7 +516,9 @@
 <p class="font_8 wixui-rich-text__text" style="font-size:15px;">габариты: 150&nbsp;x 80&nbsp;х 30&nbsp;мм.</p>
 </li>
 </ul></div><div id="comp-jgc23tqi" class="UwkEpO _v6ohL AWXfZq comp-jgc23tqi wixui-rich-text" data-testid="richTextElement">
-<p class="font_7 wixui-rich-text__text" style="font-size:23px;"><span style="font-size:23px;" class="wixui-rich-text__text">Цена: 4500руб.&nbsp;</span></p></div></div></div></section></div></div></div></div></div></div></div></main>
+<p class="font_7 wixui-rich-text__text" style="font-size:23px;"><span style="font-size:23px;" class="wixui-rich-text__text">Цена: 4500руб.&nbsp;<button type="button" class="btn-add-to-cart" data-add-to-cart="pult-operatora"
+        onclick="addToCart({ id: 'pult-operatora', name: 'Пульт оператора QSC-SR56', price: 4500 })">В корзину </button></span></p></div></div></div></section></div></div></div></div></div></div></div></main>
+
 <div id="pinnedBottomRight" class="pinnedBottomRight"><div id="comp-jgc0nwz8-pinned-layer" class="comp-jgc0nwz8-pinned-layer QED8q1"><div id="comp-jgc0nwz8" class="chBh7 comp-jgc0nwz8 mqeQ0">
 <iframe class="UkML6" title="Wix Chat" aria-label="Wix Chat" scrolling="no" allowfullscreen="" allowtransparency="true" allowvr="true" frameBorder="0" allow="clipboard-write;autoplay;camera;microphone;geolocation;vr"></iframe></div></div></div>
 <footer id="SITE_FOOTER" class="CDNoF4 SITE_FOOTER wixui-footer" tabindex="-1"><div class="kBvIHj"><div class="EaoiSu" data-testid="screenWidthContainerBg"></div></div>
@@ -689,7 +705,7 @@
 <!-- presets polyfill -->
 
 <!-- detect browser zoom -->
-
+<script src="js/cart.js"></script>
 
 </body>
 
